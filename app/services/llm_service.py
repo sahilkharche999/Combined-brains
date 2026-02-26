@@ -1,12 +1,15 @@
-
-import openai
 from config.settings import settings
+from openai import OpenAI
 
-openai.api_key = settings.OPENAI_API_KEY
+client = OpenAI(
+    api_key=settings.OPENAI_API_KEY,
+    base_url="https://openrouter.ai/api/v1"
+)
+
 
 def summarize_sources(drug_name: str, sources: list) -> str:
     content = "\n\n".join(
-        f"Source: {s['url']}\nContent: {s.get('raw_content','')[:2000]}"
+        f"Source: {s['url']}\nContent: {s.get('raw_content', '')[:2000]}"
         for s in sources
     )
 
@@ -27,8 +30,5 @@ Sources:
 {content}
 """
 
-    response = openai.ChatCompletion.create(
-        model=settings.MODEL_NAME,
-        messages=[{"role": "user", "content": prompt}]
-    )
+    response = client.chat.completions.create(model=settings.MODEL_NAME, messages=[{"role": "user", "content": prompt}])
     return response.choices[0].message.content

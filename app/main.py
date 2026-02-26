@@ -70,7 +70,7 @@ if st.button("🚀 Run Research") and drug_name.strip():
         cols = st.columns(4)
         for idx, img_url in enumerate(result["images"][:16]):
             with cols[idx % 4]:
-                st.image(img_url, use_container_width=True)
+                st.image(img_url, width="stretch")
 
     # ---------- SOURCES ----------
     st.divider()
@@ -89,7 +89,7 @@ if st.button("🚀 Run Research") and drug_name.strip():
 
     st.dataframe(
         ref_rows,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -106,7 +106,7 @@ if st.button("🚀 Run Research") and drug_name.strip():
             data=txt_content,
             file_name=f"{base_filename}.txt",
             mime="text/plain",
-            use_container_width=True,
+            width="stretch",
         )
 
     with d2:
@@ -115,7 +115,7 @@ if st.button("🚀 Run Research") and drug_name.strip():
             data=result['report'],
             file_name=f"{base_filename}.md",
             mime="text/markdown",
-            use_container_width=True,
+            width="stretch",
         )
 
 else:

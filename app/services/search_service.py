@@ -1,3 +1,4 @@
+import re
 from urllib.parse import urlparse
 
 from config.settings import settings
@@ -42,6 +43,17 @@ def _domain_score(url: str) -> int:
     return score
 
 
+IMAGE_REGEX = re.compile(
+    r"https?://[^\s\"'>]+?\.(?:png|jpg|jpeg|webp|svg)",
+    re.IGNORECASE,
+)
+
+def _extract_image_urls(raw_content: str) -> set[str]:
+    if not raw_content:
+        return set()
+    return set(IMAGE_REGEX.findall(raw_content))
+
+
 def search_web_multi_intent(drug_name: str) -> dict:
     client = TavilyClient(api_key=settings.TAVILY_API_KEY)
 
@@ -83,9 +95,9 @@ def search_web_multi_intent(drug_name: str) -> dict:
                     "score": score,
                 }
 
-            for img in r.get("images") or []:
-                if isinstance(img, str):
-                    image_urls.add(img)
+            extracted_image_urls = _extract_image_urls(r.get("raw_content"))
+            if extracted_image_urls:
+                image_urls.update(extracted_image_urls)
 
     logger.info(
         "Global crawl completed: %d sources, %d images, avg confidence %.2f",

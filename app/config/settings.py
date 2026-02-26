@@ -5,11 +5,11 @@ class Settings:
     TAVILY_API_KEY: str
     OPENAI_API_KEY: str
 
-    MODEL_NAME: str = "gpt-4.1-mini"
-    TEMPERATURE: float = 0.15
+    MODEL_NAME: str = "gpt-4.1"
+    TEMPERATURE: float = 0.1
     TOP_P: float = 0.9
 
-    MAX_RESULTS_PER_QUERY: int = 8
+    MAX_RESULTS_PER_QUERY: int = 10
 
     EXCLUDE_DOMAINS: List[str] = [
         "reddit.com",

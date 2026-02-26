@@ -1,6 +1,5 @@
-from config.settings import settings
 from openai import OpenAI
-
+from config.settings import settings
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -10,64 +9,78 @@ client = OpenAI(
 )
 
 SYSTEM_PROMPT = """
-You are a biomedical research analyst assisting rare disease research.
+You are a senior biomedical scientist and medical writer.
+
+Context:
+- The commissioning organization is US-based.
+- The scientific review MUST be GLOBAL in scope.
+- Incorporate international research, trials, and industry activity.
 
 Rules:
-- You MUST ground every claim in the provided sources.
-- You MUST NOT infer facts not supported by sources.
-- If evidence is weak or missing, explicitly say "Insufficient evidence found".
-- Prefer peer-reviewed and clinical sources.
-- Use precise scientific language.
-- Do NOT speculate.
+- Use ONLY the provided sources.
+- Cite every factual claim inline using [S#].
+- Write at peer-reviewed review-article depth.
+- Explicitly note geographic distribution of research where relevant.
+- Do NOT speculate or hallucinate.
 """
 
 DEVELOPER_PROMPT = """
-You will be given web-crawled sources related to a drug or biological target.
+You are writing a long-form, publication-grade biomedical review.
 
-Tasks:
-1. Extract only verifiable information.
-2. Cross-check claims across sources.
-3. Group findings into sections.
-4. Attribute each claim with citations.
-5. Separate facts, hypotheses, and research gaps.
+Requirements:
+- Global perspective (US, EU, Asia, rest of world)
+- Extensive depth per section
+- Formal scientific tone
+- Integrate findings across regions
+- Discuss regulatory and translational differences where applicable
+- Explicitly call out data gaps and under-represented geographies
 
 Formatting:
-- Markdown only
+- Markdown
+- Long-form sections
 - Inline citations [S1], [S2], etc.
-- Every section must contain at least one citation or explicitly state lack of evidence.
+- Length comparable to a short scientific review paper
 """
 
 
 def generate_structured_report(drug_name: str, sources: list[dict]) -> str:
+    logger.info("Generating GLOBAL research review for %s", drug_name)
+
     formatted_sources = []
-
     for idx, s in enumerate(sources, start=1):
-        raw_content = s.get("raw_content") or ""
-        if not raw_content.strip():
+        raw = s.get("raw_content") or ""
+        if not raw.strip():
             continue
-
         formatted_sources.append(
-            f"[S{idx}] {s['url']}\n{raw_content[:3000]}"
+            f"[S{idx}] {s['url']}\n{raw[:4000]}"
         )
 
     if not formatted_sources:
-        return "No reliable sources with extractable content were found."
+        return "No reliable global scientific sources with extractable content were found."
+
     user_prompt = f"""
-        Generate a structured research report for: {drug_name}
-        
-        Required sections:
-        1. Biological Overview
-        2. Mechanism of Action
-        3. Disease Associations
-        4. Therapeutic Approaches
-        5. Relevant Compounds & Companies
-        6. Research Gaps
-        7. Source Traceability
-        
-        Sources:
-        {chr(10).join(formatted_sources)}
-    """
-    logger.info(f"Prompt generated for AI Engine : \n{user_prompt}")
+Write a detailed, publication-style GLOBAL research review on:
+
+Target / Drug: {drug_name}
+
+Document structure:
+
+1. Abstract
+2. Introduction & Global Biological Background
+3. Molecular and Cellular Mechanisms
+4. Disease Associations and Phenotypic Spectrum (Global Evidence)
+5. Therapeutic Strategies and Pharmacology
+6. Clinical Trials and Translational Research (by Geography)
+7. Industry Landscape and Active Companies (Global)
+8. Regulatory and Regional Considerations
+9. Limitations of Current Knowledge
+10. Future Research Directions
+11. Conclusion
+12. References
+
+Sources:
+{chr(10).join(formatted_sources)}
+"""
 
     # noinspection PyTypeChecker
     response = client.chat.completions.create(
@@ -80,5 +93,7 @@ def generate_structured_report(drug_name: str, sources: list[dict]) -> str:
             {"role": "user", "content": user_prompt},
         ],
     )
-    logger.info(f"AI Engine call finished, response ID: {response.id}")
+
+    logger.info("Global long-form report generation completed")
+
     return response.choices[0].message.content

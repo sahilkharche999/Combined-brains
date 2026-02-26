@@ -1,119 +1,94 @@
-import streamlit as st
 from datetime import datetime
+
+import streamlit as st
+
 from core.report_generator import generate_report
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
 
 st.set_page_config(
-    page_title="AI Drug Research Crawler",
+    page_title="AI Research Agent",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# ---------- SIDEBAR ----------
-st.sidebar.title("AI Research Crawler")
+# Sidebar with app info and capabilities
+st.sidebar.title("🧠 Research Agent")
+
 st.sidebar.markdown(
     """
-**Purpose**
-- Evidence-grounded biomedical research
-- Multi-intent web crawling
-- Source-backed LLM synthesis
-
-**Best suited for**
-- Rare disease research
-- Drug repurposing discovery
-- Pharma partner identification
+**Capabilities**
+- Multi-intent biomedical crawling  
+- Evidence ranking  
+- LLM-grounded synthesis  
+- Visual evidence extraction
 """
 )
 
-st.sidebar.divider()
-st.sidebar.caption("Demo – Research Intelligence PoC")
+st.sidebar.caption("Production-grade AI Research PoC")
 
-# ---------- HEADER ----------
-st.title("🧬 AI Drug Research Crawler")
-st.caption("Production-grade biomedical research discovery with full source traceability")
+# Header content
+st.title("🧬 AI Drug Research Agent")
+st.caption(
+    "Evidence-grounded biomedical discovery with full source and visual traceability"
+)
 
-# ---------- INPUT ----------
-col1, col2 = st.columns([3, 1])
-with col1:
-    drug_name = st.text_input(
-        label="Drug / Gene / Target Name",
-        label_visibility="collapsed",
-        placeholder="e.g. KCNT1, Quinidine, Potassium channel inhibitor",
-    )
-with col2:
-    run_btn = st.button("🚀 Generate Report", use_container_width=True)
+# Input field
+drug_name = st.text_input(
+    "Drug / Gene / Target",
+    placeholder="KCNT1, Quinidine, Potassium Channel",
+)
 
-# ---------- MAIN LOGIC ----------
-if run_btn and drug_name.strip():
-    logger.info("UI trigger received for drug=%s", drug_name)
+# Execution flow
+if st.button("🚀 Run Research") and drug_name.strip():
+    logger.info(f"Running research agent for target={drug_name}")
 
-    with st.spinner("Running multi-intent crawl, ranking sources, and synthesizing report..."):
+    # noinspection PyTypeChecker
+    with st.spinner("Running multi-intent crawl and synthesis pipeline..."):
         result = generate_report(drug_name.strip())
 
-    # ---------- METRICS ----------
-    st.subheader("📊 Crawl Summary")
-
-    total_sources = len(result["sources"])
-    high_conf_sources = len([s for s in result["sources"] if s["score"] >= 2])
-
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Total Sources", total_sources)
-    m2.metric("High-Confidence Sources", high_conf_sources)
-    m3.metric("Report Generated At", datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC"))
+    st.subheader("📊 Intelligence Summary")
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Sources Found", len(result["sources"]))
+    c2.metric("Images Collected", len(result["images"]))
+    c3.metric(
+        "Generated At",
+        datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC"),
+    )
 
     # ---------- REPORT ----------
     st.divider()
     st.subheader("📄 Structured Research Report")
-
-    st.markdown(
-        """
-**Report Characteristics**
-- Evidence-grounded
-- Citation-enforced
-- No speculative claims
-- Explicit uncertainty handling
-"""
-    )
-
     st.markdown(result["report"])
 
-    # ---------- SOURCE INSIGHTS ----------
+    # ---------- IMAGE GALLERY ----------
+    if result["images"]:
+        st.divider()
+        st.subheader("🖼️ Visual Evidence Gallery")
+
+        cols = st.columns(4)
+        for idx, img_url in enumerate(result["images"][:16]):
+            with cols[idx % 4]:
+                st.image(img_url, use_container_width=True)
+
+    # ---------- SOURCES ----------
     st.divider()
-    st.subheader("🔎 Source Intelligence")
+    st.subheader("🔎 Source Traceability")
 
-    with st.expander("View Crawled Sources (Ranked by Confidence)", expanded=False):
-        for idx, src in enumerate(result["sources"], start=1):
-            st.markdown(
-                f"""
-**S{idx}. {src['title'] or 'Untitled Source'}**  
-- URL: {src['url']}  
-- Confidence Score: `{src['score']}`
-"""
-            )
-
-    # ---------- DOWNLOAD SECTION ----------
-    st.divider()
-    st.subheader("⬇️ Download Report")
-
-    timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M")
-    base_filename = f"{drug_name.replace(' ', '_')}_research_report_{timestamp}"
-
-    txt_content = (
-        f"Drug / Target: {drug_name}\n"
-        f"Generated At: {timestamp} UTC\n\n"
-        f"{result['report']}\n\n"
-        "Sources:\n"
-        + "\n".join(
-            f"- {s['title'] or 'Untitled'} | {s['url']} | score={s['score']}"
-            for s in result["sources"]
+    for src in result["sources"]:
+        st.markdown(
+            f"- [{src['title'] or 'Untitled'}]({src['url']}) "
+            f"(confidence score: `{src['score']}`)"
         )
-    )
 
-    c1, c2 = st.columns(2)
+    st.divider()
+    timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    txt_content = f"Target: {drug_name}\n\n{result['report']}"
 
-    with c1:
+    d1, d2 = st.columns(2)
+    base_filename = f"{drug_name.replace(' ', '_')}_research_report_{timestamp}"
+    with d1:
         st.download_button(
             label="📄 Download as TXT",
             data=txt_content,
@@ -122,17 +97,14 @@ if run_btn and drug_name.strip():
             use_container_width=True,
         )
 
-    with c2:
+    with d2:
         st.download_button(
             label="🧾 Download as Markdown",
-            data=result["report"],
+            data=result['report'],
             file_name=f"{base_filename}.md",
             mime="text/markdown",
             use_container_width=True,
         )
 
 else:
-    st.info(
-        "Enter a drug, gene, or biological target and generate a "
-        "source-backed research intelligence report."
-    )
+    st.info("Enter a drug, gene, or biological target and run the Research Agent.")

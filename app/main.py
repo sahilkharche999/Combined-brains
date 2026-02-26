@@ -74,14 +74,26 @@ if st.button("🚀 Run Research") and drug_name.strip():
 
     # ---------- SOURCES ----------
     st.divider()
-    st.subheader("🔎 Source Traceability")
+    st.subheader("📚 Reference Index (Citation Mapping)")
 
-    for src in result["sources"]:
-        st.markdown(
-            f"- [{src['title'] or 'Untitled'}]({src['url']}) "
-            f"(confidence score: `{src['score']}`)"
+    ref_rows = []
+    for idx, src in enumerate(result["sources"], start=1):
+        ref_rows.append(
+            {
+                "Reference ID": f"S{idx}",
+                "Title": src["title"] or "Untitled",
+                "URL": src["url"],
+                "Confidence Score": src["score"],
+            }
         )
 
+    st.dataframe(
+        ref_rows,
+        use_container_width=True,
+        hide_index=True,
+    )
+
+    # ---------- DOWNLOAD OPTIONS ----------
     st.divider()
     timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
     txt_content = f"Target: {drug_name}\n\n{result['report']}"

@@ -35,7 +35,7 @@ def search_web_multi_intent(drug_name: str) -> list[dict]:
         f"{drug_name} pharmaceutical company compound",
     ]
     logger.info(f"Generating search queries for drug: {drug_name}")
-    logger.info(f"Generated queries: \n{queries}")
+    logger.info(f"Generated queries: {queries}")
 
     collected = {}
 

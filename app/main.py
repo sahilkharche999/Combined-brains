@@ -1,21 +1,26 @@
-
 import streamlit as st
+
 from core.report_generator import generate_report
+from utils.logger import setup_logger
+
+logger = setup_logger(__name__)
 
 st.set_page_config(page_title="AI Drug Research Crawler", layout="wide")
 
-st.title("AI Drug Research Crawler Demo")
-st.write("Enter a drug name to generate a structured research report with sources.")
+st.title("AI Drug Research Crawler")
+st.caption("Evidence-grounded biomedical research discovery")
 
-drug_name = st.text_input("Drug Name")
+drug_name = st.text_input("Enter Drug / Target Name")
 
-if st.button("Generate Report") and drug_name:
-    with st.spinner("Crawling web & generating report..."):
-        result = generate_report(drug_name)
+if st.button("Generate Report") and drug_name.strip():
+    with st.spinner("Running multi-intent crawl and analysis..."):
+        result = generate_report(drug_name.strip())
 
-    st.subheader("Research Report")
+    st.subheader("Structured Research Report")
     st.markdown(result["report"])
 
-    st.subheader("Sources")
+    st.subheader("Source Traceability")
     for src in result["sources"]:
-        st.markdown(f"- [{src['title']}]({src['url']})")
+        st.markdown(
+            f"- [{src['title']}]({src['url']}) — confidence score: {src['score']}"
+        )
